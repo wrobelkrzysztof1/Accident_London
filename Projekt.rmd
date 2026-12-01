@@ -24,8 +24,12 @@ knitr::opts_chunk$set(echo = TRUE)
 ```
 
 ```{r}
-
-library("catboost")
+install.packages("remotes")
+remotes::install_url(
+  "https://github.com/catboost/catboost/releases/download/vVERSION/catboost-R-<platform>-VERSION.tgz",
+  INSTALL_opts = c("--no-multiarch", "--no-test-load")
+)
+library(catboost)
 library(corrplot)
 library(ggplot2)
 library(caret)
