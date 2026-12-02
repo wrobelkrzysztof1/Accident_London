@@ -10,25 +10,11 @@ date: "2026-10-28"
 #Spróbować z Accident_Severity/Weather_Conditions/Road_Type/Rode_Serfuce_Conditions na Vehicle_Type
 #Sprawdzic czy zależność między liczbą samochodów a ilościa rannych jest liniowa
 
-```{r}
-library(ggplot2)
-```
-
-```{r}
-library("dyplr")
-```
-
-
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
 ```{r}
-install.packages("remotes")
-remotes::install_url(
-  "https://github.com/catboost/catboost/releases/download/vVERSION/catboost-R-<platform>-VERSION.tgz",
-  INSTALL_opts = c("--no-multiarch", "--no-test-load")
-)
 library(catboost)
 library(corrplot)
 library(ggplot2)
@@ -42,6 +28,7 @@ roadcrash <- read.csv("Road_Accident_Data.csv")
 head(roadcrash, 10)
 
 ```
+
 ```{r}
 colSums(is.na(roadcrash))
 ```
