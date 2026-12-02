@@ -145,9 +145,16 @@ legend("bottomright", legend = names(counts),
        fill = hcl.colors(length(counts), "Set 3"),cex = 0.7, bty = "n")
 
 ```
+
+
+
+
 ```{r}
 #To jest do sprzątania danych gdzieś indziej trzeba to dać
 roadcrash$Accident_Severity[roadcrash$Accident_Severity == "Fetal"] <- "Fatal"
+
+
+#Factoryzacja zmiennej przewidywanej
 roadcrash$Accident_Severity <- factor(roadcrash$Accident_Severity,
                                    levels = c("Fatal", "Serious", "Slight"))
 print(table(roadcrash$Accident_Severity))
@@ -171,6 +178,7 @@ train <- roadcrash[-l_wiersze,]
 
 #Co przewidujemy
 target <- "Accident_Severity" 
+#Tutaj zmienne których uzywamy do przewidywania, 
 zmienne <- setdiff(names(train), c(target))
 
 for (col in zmienne) {
@@ -178,14 +186,13 @@ for (col in zmienne) {
   if (is.character(test[[col]]))  test[[col]]  <- factor(test[[col]])
 }
 
-sapply(train[, zmienne], function(x) class(x)[1])
 test_pool <- catboost.load_pool(test[,zmienne], label= test[[target]])
 train_pool <- catboost.load_pool(train[,zmienne], label=train[[target]])
 
 
 #Siatka paremetrów, które będziemy zmieniać i szukać najlepszej kombinacji 
 grid <- expand.grid(depth = c(4, 6, 8), l2_leaf_reg = c(1, 5, 10))
-grid$auc <- NA
+grid$score <- NA
 grid$iter <- NA
 
 #Podstawowe/"Stałe" paremetry
@@ -203,7 +210,7 @@ for (i in seq_len(nrow(grid))) {
                     stratified = TRUE, partition_random_seed = 1)
   col <- grep("^test.*MultiClass.*mean", names(cv), value = TRUE)[1] #Wybieramy kolumne z tego co nam zwraca catboost.cv 
   grid$iter[i] <- which.min(cv[[col]]) #Zapisujemy numer iteracji która osiągneła najniższą wartość
-  grid$score[i]  <- min(cv[[col]])     #Zapisujemy jaka to biła ta najniższa wartość
+  grid$score[i]  <- min(cv[[col]])     #Zapisujemy jaka to była ta najniższa wartość
   print(grid[i, ])
 }
 
@@ -214,7 +221,7 @@ final_p <- c(base, list(depth = best$depth, l2_leaf_reg = best$l2_leaf_reg,
                         iterations = ceiling(best$iter * 1.25)))
 model <- catboost.train(train_pool, params = final_p)
 
-pred <- catboost.predict(model, test_pool, prediction_type = "Probability")
+
 
 
 
@@ -224,6 +231,8 @@ pred <- catboost.predict(model, test_pool, prediction_type = "Probability")
 
 
 ```{r}
+#Predykcja
+pred <- catboost.predict(model, test_pool, prediction_type = "Probability")
 #Wynik do zinterpretowania
 classes   <- c("Fatal", "Serious", "Slight")
 actual    <- factor(test[[target]],        levels = 0:2, labels = classes)
@@ -232,7 +241,6 @@ confusionMatrix(predicted, actual, mode = "everything")
 
 summary(pred)
 
-model$tree_count                           
 catboost.get_model_params(model)       
 imp <- catboost.get_feature_importance(model, pool = test_pool, type = "LossFunctionChange")
 imp_df <- data.frame(feature = rownames(imp), importance = imp[, 1])
