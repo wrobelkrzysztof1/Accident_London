@@ -4,12 +4,11 @@ output: html_document
 date: "2026-10-28"
 ---
 #TO DO:
-#Skomentować dane pozbyć się/zastąpić braków/i
 #policzyć odchylenie standarowe dla wartości liczbowych oraz zliczyć zmienne kategoryczne (ile wypadków w danej kategorii) oraz zrobić summary dla nich (najlepiej jakąś funkcją to zrobić) by szukać ciekawych wyników, wyjaśnić jeśli możliwe 
 #Zrobić grafy i powybierać najciekawsze/najsensowniejsze
 #Spróbować z Accident_Severity/Weather_Conditions/Road_Type/Rode_Serfuce_Conditions na Vehicle_Type
 #Sprawdzic czy zależność między liczbą samochodów a ilościa rannych jest liniowa
-#bayesan saerch
+#bayesan search
 #.. opracowanie wlasne
 #quarto do pdf
 
@@ -30,57 +29,96 @@ roadcrash_og <- read.csv("Road Accident Data.csv")
 ```
 
 ```{r}
-setdiff(colnames(roadcrash_og),colnames(roadcrash)) # usuniete kolumny - do raportu
-
-roadcrash <- roadcrash_og[,c("Accident.Date" ,"Day_of_Week","Junction_Detail","Junction_Control","Accident_Severity","Light_Conditions","Latitude","Longitude","Number_of_Casualties","Number_of_Vehicles","Road_Surface_Conditions","Road_Type","Speed_limit","Time","Weather_Conditions")]
+roadcrash <-  roadcrash_og[,c('Accident.Date', 'Day_of_Week', 'Time', 'Latitude', 'Longitude', 'Junction_Detail', 'Junction_Control', 'Road_Surface_Conditions', 'Weather_Conditions', 'Light_Conditions', 'Road_Type', 'Speed_limit', 'Accident_Severity', 'Number_of_Casualties', 'Number_of_Vehicles')]  # wstepne okreslenie kolumn, aby np nie szukac brakow w kolumnach ktore i tak usuniemy
 ```
 
 ```{r}
-table(roadcrash$Accident_Severity)
+#table(roadcrash$Accident_Severity)
+
 roadcrash <- roadcrash[roadcrash$Accident_Severity!='Fetal',]
+
+#table(roadcrash$Accident_Severity)
 
 # NOTE: 'Fetal' PRAWDOPODOBNIE literowka, ale nie mam pewnosci wiec usunalem te 49 rekordow czy iles. uwzglednic w raporcie
 ```
 
 ```{r}
-table(roadcrash$Light_Conditions)
+#table(roadcrash$Light_Conditions)
 
 roadcrash <- roadcrash[roadcrash$Light_Conditions!='Darkness - lighting unknown',]
 roadcrash$Light_Conditions[roadcrash$Light_Conditions %in% c('Darkness - lights unlit','Darkness - no lighting')] <- 'Darkness - no lights'
 
-# NOTE: usunąłem rekordy gdzie Light_Conditions = 'Darkness - lighting unknown', pogrupowalem 'lights unlit' i 'no lighting' jako 'no lighting'
-```
-# TA CZESC JESZCZE NIE ZROBIONA
-```{r}
-roadcrash$Junction_Control[roadcrash$Junction_Control %in% c('Auto traffic sigl','Auto traffic signal')] <- 'Auto traffic signal'
+#table(roadcrash$Light_Conditions)
 
-table(roadcrash$Junction_Control)
-# give way = ustapienie pierwszenstwa
-
-# NOTE: 'Auto traffic sigl' prawdopodobnie literowka, powinno byc 'Auto traffic signal'
-# NOTE2: jesli Junction_Detail= 'Not at junction or within 20 metres' zamienic 'Data missing or out of range' na 'Not at junction or within 20 metres'
+# NOTE: usunąłem rekordy gdzie Light_Conditions = 'Darkness - lighting unknown', pogrupowalem 'lights unlit' i 'no lighting' jako 'no lights'
 ```
 
 ```{r}
-table(roadcrash$Junction_Detail)  # czy wypadki zdarzaja sie czesciej na rondach czy innych skrzyzowaniach?
+#table(roadcrash$Junction_Control)
+#table(roadcrash$Junction_Detail)
+
+roadcrash <- roadcrash[!(roadcrash$Junction_Detail == 'Not at junction or within 20 metres' & 
+              roadcrash$Junction_Control != 'Not at junction or within 20 metres' & 
+              roadcrash$Junction_Control != 'Data missing or out of range'),]
+# NOTE: zarowno w Junction_Detail jak i Junction_Control wystepuje wartość "wypadek nie na skrzyzowaniu". do tego w Junction_Control jest 97k rekordow z missing data. najpierw usune 9 rekordow, gdzie Junction_Detail = not junction, ale Junction_Control jest rozne od not junction, bo do wtedy nie ma sensu imo.
+
+roadcrash$Junction_Control[roadcrash$Junction_Detail == 'Not at junction or within 20 metres' & roadcrash$Junction_Control == 'Data missing or out of range'] <- 'Not at junction or within 20 metres'
+# NOTE: potem zastapie pozostale missing data w Junction_Control na not at junction.
+
+roadcrash <- roadcrash[roadcrash$Junction_Control != 'Data missing or out of range',]
+# NOTE: dalej zostalo 300 rekordow z missing data (zazwyczaj z prywatnych posesji albo skrzyzowan 'other'), usune je.
+
+#table(roadcrash$Junction_Detail)
+
+
 
 # staggered junction = przesuniete skrzyzowanie
 # slip road = zjazd/wjazd na autostrade
 ```
 
 ```{r}
-table(roadcrash$Weather_Conditions)
+roadcrash$Junction_Control[roadcrash$Junction_Control %in% c('Auto traffic sigl','Auto traffic signal')] <- 'Auto traffic signal'
 
-# NOTE: mozna podzielic na 2 kolumny: 'high wind' i 'inna pogoda' czy cos takiego
+#table(roadcrash$Junction_Control)
+
+# NOTE: 'Auto traffic sigl' prawdopodobnie literowka, powinno byc 'Auto traffic signal'
+
+
+
+# give way = ustapienie pierwszenstwa
 ```
 
-#
+```{r}
+#table(roadcrash$Weather_Conditions)
+
+roadcrash <- roadcrash[!roadcrash$Weather_Conditions %in% c('Fog or mist','Other'),]
+# NOTE: usuwam 'Fog or mist','Other' (1600, 8600 obs)
+
+roadcrash$Wind[roadcrash$Weather_Conditions %in% c('Fine + high winds','Raining + high winds','Snowing + high winds')] <- 'High'
+roadcrash$Wind[roadcrash$Weather_Conditions %in% c('Fine no high winds','Raining no high winds','Snowing no high winds')] <- 'Normal'
+
+roadcrash$Precipitation[roadcrash$Weather_Conditions %in% c('Fine + high winds','Fine no high winds')] <- 'None'
+roadcrash$Precipitation[roadcrash$Weather_Conditions %in% c('Raining + high winds','Raining no high winds')] <- 'Rain'
+roadcrash$Precipitation[roadcrash$Weather_Conditions %in% c('Snowing + high winds','Snowing no high winds')] <- 'Snow'
+# NOTE: przypisalem wartosci dla nowych kolumn wind i Precipitation (opady)
+
+
+#table(roadcrash$Weather_Conditions)
+#table(roadcrash$Wind)
+#table(roadcrash$Precipitation)
+
+roadcrash <- roadcrash[,names(roadcrash)!='Weather_Conditions']
+```
 
 ```{r}
-colSums(roadcrash=="")
+#colSums(roadcrash=="")
 
 roadcrash <- roadcrash[!apply(roadcrash == "", 1, any), ]
-
 # NOTE: usuwam wszyskite puste wartosci
-# NOTE2: TRZEBA TO ZROBIC NA SAMYM KONCU !!
+
+roadcrash <- roadcrash[,c('Accident.Date', 'Day_of_Week', 'Time', 'Latitude', 'Longitude', 'Junction_Detail', 'Junction_Control', 'Road_Surface_Conditions', 'Wind', 'Precipitation', 'Light_Conditions', 'Road_Type', 'Speed_limit', 'Accident_Severity', 'Number_of_Casualties', 'Number_of_Vehicles')]
+# NOTE: wybieram kolumny do ostatecznej tabeli
+
+setdiff(colnames(roadcrash_og),colnames(roadcrash)) # usuniete kolumny - do raportu
+setdiff(colnames(roadcrash),colnames(roadcrash_og)) # dodane kolumny - do raportu
 ```
