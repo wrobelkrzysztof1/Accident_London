@@ -161,11 +161,7 @@ roadcrash$Accident_Severity <- as.integer(roadcrash$Accident_Severity) - 1
 
 set.seed(22)
 
-
-
-
 #Losowanie wierszy na których będziemy testować. Liczba przez którą mnożymymy będzie oznaczać liczbę wierszy wybranych do testu końcowego
-
 l_wiersze <- sample(nrow(roadcrash), 0.2*nrow(roadcrash))
 
 test <- roadcrash[l_wiersze,]
@@ -182,33 +178,36 @@ for (col in zmienne) {
   if (is.character(test[[col]]))  test[[col]]  <- factor(test[[col]])
 }
 
-sapply(train[, zmienne], function(x) class(x)[1])   # check again
+sapply(train[, zmienne], function(x) class(x)[1])
 test_pool <- catboost.load_pool(test[,zmienne], label= test[[target]])
 train_pool <- catboost.load_pool(train[,zmienne], label=train[[target]])
 
+
+#Siatka paremetrów, które będziemy zmieniać i szukać najlepszej kombinacji 
 grid <- expand.grid(depth = c(4, 6, 8), l2_leaf_reg = c(1, 5, 10))
 grid$auc <- NA
 grid$iter <- NA
 
-#Podstawowe paremetry
+#Podstawowe/"Stałe" paremetry
 base <- list(loss_function = "MultiClass",
              eval_metric = "MultiClass",
-             learning_rate = 0.05,
-             iterations = 1000,
+             learning_rate = 0.1,
+             iterations = 100,
              random_seed = 1,
              logging_level = "Silent")
 
+#Funkcja w której używamy Cross-Validacji do testowania kombinacji parametrów
 for (i in seq_len(nrow(grid))) {
   p  <- c(base, list(depth = grid$depth[i], l2_leaf_reg = grid$l2_leaf_reg[i]))
   cv <- catboost.cv(train_pool, params = p, fold_count = 3,
                     stratified = TRUE, partition_random_seed = 1)
-  col <- grep("^test.*AUC.*mean", names(cv), value = TRUE)[1]
-  grid$iter[i] <- which.max(cv[[col]])
-  grid$auc[i]  <- max(cv[[col]])
+  col <- grep("^test.*MultiClass.*mean", names(cv), value = TRUE)[1] #Wybieramy kolumne z tego co nam zwraca catboost.cv 
+  grid$iter[i] <- which.min(cv[[col]]) #Zapisujemy numer iteracji która osiągneła najniższą wartość
+  grid$score[i]  <- min(cv[[col]])     #Zapisujemy jaka to biła ta najniższa wartość
   print(grid[i, ])
 }
 
-best <- grid[which.max(grid$auc), ]
+best <- grid[which.min(grid$score), ] #Zapisujemy najmniejszy wynik (bo mierzymy stratę - ile model się pomylił)
 print(best)
 
 final_p <- c(base, list(depth = best$depth, l2_leaf_reg = best$l2_leaf_reg,
@@ -216,7 +215,8 @@ final_p <- c(base, list(depth = best$depth, l2_leaf_reg = best$l2_leaf_reg,
 model <- catboost.train(train_pool, params = final_p)
 
 pred <- catboost.predict(model, test_pool, prediction_type = "Probability")
-auc(test$Accident_Severity, pred, quiet = TRUE)
+
+
 
 ```
 
@@ -224,11 +224,24 @@ auc(test$Accident_Severity, pred, quiet = TRUE)
 
 
 ```{r}
-plot(table(roadcrash$Time))
+#Wynik do zinterpretowania
+classes   <- c("Fatal", "Serious", "Slight")
+actual    <- factor(test[[target]],        levels = 0:2, labels = classes)
+predicted <- factor(max.col(pred) - 1,     levels = 0:2, labels = classes)
+confusionMatrix(predicted, actual, mode = "everything")
 
+summary(pred)
+
+model$tree_count                           
+catboost.get_model_params(model)       
+imp <- catboost.get_feature_importance(model, pool = test_pool, type = "LossFunctionChange")
+imp_df <- data.frame(feature = rownames(imp), importance = imp[, 1])
+imp_df <- imp_df[order(-imp_df$importance), ]
+print(head(imp_df, 10))
+
+grid[order(grid$score), ]
 ```
 
 ```{r}
-summarise(roadcrash)
 ```
 
