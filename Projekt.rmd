@@ -15,8 +15,7 @@ knitr::opts_chunk$set(echo = TRUE)
 ```
 
 ```{r}
-
-renv::lockfile_read()$Packages$catboost
+#renv::restore()
 library(dplyr)
 library(catboost)
 library(corrplot)
@@ -253,5 +252,6 @@ grid[order(grid$score), ]
 ```
 
 ```{r}
+catboost.save_model(model,"model.cbm")
 ```
 
