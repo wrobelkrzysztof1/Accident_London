@@ -122,3 +122,33 @@ roadcrash <- roadcrash[,c('Accident.Date', 'Day_of_Week', 'Time', 'Latitude', 'L
 setdiff(colnames(roadcrash_og),colnames(roadcrash)) # usuniete kolumny - do raportu
 setdiff(colnames(roadcrash),colnames(roadcrash_og)) # dodane kolumny - do raportu
 ```
+```{r}
+data.frame(roadcrash)
+```
+
+
+
+## Opis danych 
+Po wczytaniu danych wykonaliśmy wstępne sprzątanie. Głównie zależało nam na usunięciach literówek oraz ujednoliceniu wartości które oznaczały to samo lecz były zapisanae w inny sposób.
+Postać danych:
+Accident.Date - data w modelu Miesiąc/Dzień/Rok
+
+Day_of_Week - dzień tygonia
+
+Time - godzina o której był wypadek
+
+Latitude -równoleżnik
+
+Longitude - południk 
+
+Junction_Detail - miejsce zdarzenia 
+
+Junction_Control - sysyem 
+
+Road_Surface_Conditions - 
+
+Wind
+
+Precipitation
+##Hipotezy badawcze
+
