@@ -129,15 +129,15 @@ data.frame(roadcrash)
 
 
 ## Opis danych 
-Po wczytaniu danych wykonaliśmy wstępne sprzątanie. Głównie zależało nam na usunięciach literówek oraz ujednoliceniu wartości które oznaczały to samo lecz były zapisanae w inny sposób.
+Po wczytaniu danych wykonaliśmy wstępne sprzątanie. Głównie zależało nam na usunięciach literówek oraz ujednoliceniu wartości, które oznaczały to samo lecz były zapisanae w inny sposób.
 Postać danych:
-Accident.Date - data w modelu Miesiąc/Dzień/Rok
+Accident.Date - data w formacie Miesiąc/Dzień/Rok
 
-Day_of_Week - dzień tygonia
+Day_of_Week - dzień tygodnia
 
-Time - godzina o której był wypadek
+Time - godzina, o której był wypadek
 
-Latitude -równoleżnik
+Latitude - równoleżnik
 
 Longitude - południk 
 
@@ -150,5 +150,23 @@ Road_Surface_Conditions -
 Wind
 
 Precipitation
-##Hipotezy badawcze
+
+
+
+## Hipotezy badawcze
+
+severity ~ wind + percipitation + light_conditions + road+surface + num_vehicles? + speed_lmit? (cat boost)
+
+casualities ~ number_vehicles + pogoda? (lm)
+
+H1: wypadki na rondach sa mniej powazne (severity,  casualities) niz na innych skrzyzowaniach
+
+H2: wypadki na skrzyzowaniach sa bardziej powazne (severity,  casualities) niz poza
+
+H3: wystepuje korelacja miedzy opadami a stanem nawierzchni (tf)
+
+H4: Wystepuje korelacja miedzy speedlimitem a casualities 
+H5: Wystepuje korelacja miedzy speedlimitem a severity
+
+H6: wypadki w dobrych warunkach (Daylight, brak opadow, brak wiatru) sa mniej grozne (severity) niz w zlych warunkach (do zdefiniowania) np: warunkach srednich (gdzie przynajmniej jedna z tych zmiennych jest rozna niz w dobrych) i warunkach zlych (wszystkie lub max1) jest jak w warunkach dobrych
 
